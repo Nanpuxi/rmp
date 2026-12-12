@@ -37,21 +37,9 @@ import { MdCheck, MdDelete, MdDownload } from 'react-icons/md';
 import { useDispatch } from 'react-redux';
 import { MiscNodeId } from '../../constants/constants';
 import { MiscNodeType } from '../../constants/nodes';
-import { image_endpoint } from '../../constants/server';
-import { useRootSelector } from '../../redux';
 import { setRefreshNodes } from '../../redux/runtime/runtime-slice';
-import { createHash, fileToBytes } from '../../util/binary';
-import {
-    downloadBase64Image,
-    fetchAndSaveImage,
-    fetchLocalImageList,
-    fetchServerImageList,
-    getExtFromBase64,
-    ImageList,
-} from '../../util/image';
+import { downloadBase64Image, fetchLocalImageList, getExtFromBase64, ImageList } from '../../util/image';
 import { imageStoreIndexedDB } from '../../util/image-store-indexed-db';
-import SubscriptionBadge from '../subscription-badge';
-
 export const ImagePanelModal = (props: {
     id: MiscNodeId;
     isOpen: boolean;
@@ -60,74 +48,32 @@ export const ImagePanelModal = (props: {
 }) => {
     const { id, isOpen, onClose, onChange } = props;
     const { t } = useTranslation();
-    const {
-        token,
-        activeSubscriptions: { RMP_EXPORT },
-    } = useRootSelector(state => state.account);
     const graph = React.useRef(window.graph);
     const dispatch = useDispatch();
 
     const [activeTab, setActiveTab] = React.useState(0);
     const [loading, setLoading] = React.useState(false);
     const [localList, setLocalList] = React.useState<ImageList[]>([]);
-    const [cloudList, setCloudList] = React.useState<ImageList[]>([]);
     const [error, setError] = React.useState<string | undefined>(undefined);
 
     const [selected, setSelected] = React.useState<ImageList[]>([]);
 
-    const tabs = [localList, cloudList];
+    const tabs = [localList];
 
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>, tabId: number) => {
-        const type = tabId === 0 ? 'local' : 'server';
+        void tabId;
         const file = event.target.files?.[0];
         logger.debug('File selected:', file);
         if (file) {
-            if (type === 'server') {
-                if (file.size > 4 * 1024 * 1024) {
-                    setError('Image is too big.');
-                    return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === 'string') {
+                    const imgId = `img-l_${nanoid(10)}`;
+                    imageStoreIndexedDB.save(imgId, reader.result);
+                    setLocalList(prev => [...prev, { id: imgId, thumbnail: reader.result as string }]);
                 }
-
-                const bytes = await fileToBytes(file);
-                if (!bytes) return;
-                const hash = await createHash(bytes);
-                const reader = new FileReader();
-
-                const formData = new FormData();
-                formData.append('image', new Blob([bytes], { type: file.type }), file.name);
-                formData.append('mimetype', file.type);
-                formData.append('hash', hash);
-
-                try {
-                    const response = await fetch(image_endpoint, {
-                        method: 'POST',
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                        body: formData,
-                    });
-                    const data = await response.json();
-                    if (!data.code || data.code === 201) {
-                        const imgId = `img-s_${data.id}`;
-                        imageStoreIndexedDB.save(imgId, reader.result as string);
-                        setCloudList(await fetchServerImageList(token));
-                    } else {
-                        setError(data.message);
-                    }
-                } catch (error) {
-                    logger.error('Error uploading image:', error);
-                }
-            } else {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    if (typeof reader.result === 'string') {
-                        const imgId = `img-l_${nanoid(10)}`; // Use timestamp to ensure unique ID
-                        imageStoreIndexedDB.save(imgId, reader.result);
-                        setLocalList(prev => [...prev, { id: imgId, thumbnail: reader.result as string }]);
-                    }
-                };
-                reader.readAsDataURL(file);
-            }
+            };
+            reader.readAsDataURL(file);
         }
     };
 
@@ -141,10 +87,7 @@ export const ImagePanelModal = (props: {
         };
 
         if (isOpen) {
-            const fetchList =
-                activeTab === 0
-                    ? async () => setLocalList(await fetchLocalImageList())
-                    : async () => setCloudList(await fetchServerImageList(token));
+            const fetchList = async () => setLocalList(await fetchLocalImageList());
             runEffect(fetchList);
         }
     }, [isOpen, activeTab]);
@@ -153,12 +96,8 @@ export const ImagePanelModal = (props: {
         setLoading(true);
         if (selected.length > 0) {
             const imgId = selected[0].id;
-            const hash = selected[0].hash;
             if (imgId.startsWith('img-l')) {
                 onChange(id, imgId, 'local');
-            } else {
-                await fetchAndSaveImage(imgId, hash!);
-                onChange(id, imgId, 'server', hash);
             }
         }
         setLoading(false);
@@ -181,34 +120,12 @@ export const ImagePanelModal = (props: {
             // Local image
             imageStoreIndexedDB.delete(id);
             setLocalList(prev => prev.filter(img => img.id !== id));
-        } else {
-            // Server image
-            const serverId = id.slice(6); // Remove 'img-X_' prefix
-            try {
-                const response = await fetch(`${image_endpoint}/data/${serverId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                if (response.ok) {
-                    setCloudList(prev => prev.filter(img => img.id !== id));
-                    imageStoreIndexedDB.delete(id);
-                } else {
-                    logger.error('Failed to delete image from server');
-                }
-            } catch (error) {
-                logger.error('Error deleting image:', error);
-            }
         }
 
         dispatch(setRefreshNodes());
     };
 
     const handleDownload = async (image: ImageList) => {
-        if (image.id.startsWith('img-s') && (await imageStoreIndexedDB.has(image.id)) === false) {
-            await fetchAndSaveImage(image.id, image.hash!);
-        }
         const base64 = await imageStoreIndexedDB.get(image.id);
         if (base64) {
             const ext = getExtFromBase64(base64) ?? 'jpg';
@@ -227,34 +144,6 @@ export const ImagePanelModal = (props: {
                     <Tabs isLazy isFitted overflow="hidden" index={activeTab} onChange={idx => setActiveTab(idx)}>
                         <TabList>
                             <Tab>{t('panel.details.image.local')}</Tab>
-                            <Flex
-                                flex="1"
-                                position="relative"
-                                isolation="isolate"
-                                align="center"
-                                justify="center"
-                                mb="-2px"
-                                px="4"
-                            >
-                                <Tab
-                                    isDisabled={!RMP_EXPORT}
-                                    aria-label={`${t('panel.details.image.server')} ${t('RMP_EXPORT_SHORT_NAME')}`}
-                                    flex="0 1 auto"
-                                    position="static"
-                                    mb="0"
-                                    px="0"
-                                    _after={{
-                                        content: '""',
-                                        position: 'absolute',
-                                        inset: 0,
-                                        zIndex: -1,
-                                        borderBottom: 'inherit',
-                                    }}
-                                >
-                                    {t('panel.details.image.server')}
-                                </Tab>
-                                <SubscriptionBadge subscription="RMP_EXPORT" ml="1" />
-                            </Flex>
                         </TabList>
 
                         <TabPanels overflow="hidden" h="100%">

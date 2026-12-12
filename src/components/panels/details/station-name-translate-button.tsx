@@ -73,14 +73,6 @@ const StationNameTranslateButton = <T extends StationAttributes>(props: AttrsPro
             return;
         }
 
-        if (stationNameTranslationMode === 'semantic' && (!token || !activeSubscriptions.RMP_CLOUD)) {
-            sendErrorNotification(
-                t('panel.details.stations.common.translateName'),
-                t('panel.details.stations.common.translateNameNotSubscribed')
-            );
-            return;
-        }
-
         try {
             setIsLoading(true);
             const en =

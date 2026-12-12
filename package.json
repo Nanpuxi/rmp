@@ -78,7 +78,8 @@
         "test": "vitest",
         "lint": "eslint ./src",
         "lint:fix": "eslint ./src --fix",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "deploy:pages": "npm run build"
     },
     "version": "6.1.20"
 }

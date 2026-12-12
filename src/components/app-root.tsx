@@ -53,7 +53,7 @@ export default function AppRoot() {
                         <Alert status="info" variant="solid" size="xs" pl={3} pr={1} py={1} zIndex="1">
                             <AlertIcon />
                             <Text>
-                                <Link href="/?app=rmp" isExternal fontWeight="bold">
+                                <Link href="./" isExternal fontWeight="bold">
                                     {t('rmtPromotion')}
                                 </Link>{' '}
                                 <Link

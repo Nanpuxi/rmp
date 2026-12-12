@@ -1,5 +1,4 @@
 import { pinyin } from 'pinyin-pro';
-import { station_name_translation_endpoint } from '../constants/server';
 
 export type PinyinStationNameTranslationMode = 'pinyin-spaced' | 'pinyin-compact' | 'pinyin-uppercase';
 
@@ -93,24 +92,6 @@ export const translateStationNameByPinyin = (
 };
 
 export const translateStationNameBySemantic = async (zhName: string, token: string): Promise<string> => {
-    const rep = await fetch(station_name_translation_endpoint, {
-        method: 'POST',
-        headers: {
-            accept: 'application/json',
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ zhName }),
-    });
-
-    if (!rep.ok) {
-        throw new Error(rep.statusText);
-    }
-
-    const data = (await rep.json()) as { en?: unknown };
-    if (typeof data.en !== 'string' || data.en.trim().length === 0) {
-        throw new Error('Invalid station name translation response');
-    }
-
-    return data.en.trim();
+    void token;
+    return translateStationNameByPinyin(zhName);
 };

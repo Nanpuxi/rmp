@@ -3,7 +3,6 @@ import { nanoid } from 'nanoid';
 import { EdgeAttributes, GraphAttributes, LocalStorageKey, NodeAttributes } from '../constants/constants';
 import { LineDefinition } from '../constants/line-definitions';
 import { MiscNodeType } from '../constants/nodes';
-import { image_endpoint } from '../constants/server';
 import { createEmptyTimelineDocument, TimelineDocument } from '../constants/timeline';
 import { DEFAULT_MAP_STYLE, normalizeMapStyle } from '../map/map-style';
 import { blobToBase64 } from '../util/binary';
@@ -48,15 +47,8 @@ const collectRmpImageAssets = async (save: RMPSave, graph: TimelineGraph) => {
             continue;
         }
 
-        const nodeId = graph.findNode((_node, attributes) => attributes[MiscNodeType.Image]?.href === id);
-        const hash = nodeId ? graph.getNodeAttribute(nodeId, MiscNodeType.Image)?.hash : undefined;
-        if (id.startsWith('img-s_') && hash) {
-            const serverId = id.slice(6);
-            const response = await fetch(`${image_endpoint}/data/${serverId}/${hash}`);
-            if (response.ok) {
-                assets.push({ id, kind: 'image', blob: await response.blob() });
-                continue;
-            }
+        if (id.startsWith('img-s_')) {
+            throw new Error(`Cloud images are unavailable in local-only mode: ${id}`);
         }
         throw new Error(`Missing image resource: ${id}`);
     }

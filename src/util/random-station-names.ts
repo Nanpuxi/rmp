@@ -4,7 +4,6 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import React from 'react';
 import stations from '../components/svgs/stations/stations';
 import { StationCity } from '../constants/constants';
-import { random_station_names_endpoint } from '../constants/server';
 import { StationAttributes, StationType } from '../constants/stations';
 import { RootState, useRootDispatch, useRootSelector } from '../redux';
 import type { RandomStationsNamesValue } from '../redux/app/app-slice';
@@ -137,26 +136,9 @@ const makeEmptyStationNames = (attrNames: StationAttributes['names']): StationAt
 
 const getStationNames = createAsyncThunk<undefined, { cityName: StationCity }>(
     'runtime/getStationNames',
-    async ({ cityName }, { getState, dispatch, rejectWithValue }) => {
-        const { token } = (getState() as RootState).account;
-        if (!token) {
-            dispatch(setStationNames({ cityName, names: [] }));
-            return;
-        }
-
-        const rep = await fetch(`${random_station_names_endpoint}/${cityName}`, {
-            headers: {
-                accept: 'application/json',
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-            },
-        });
-        if (!rep.ok) {
-            logger.warn('Failed to fetch random station names', rep.statusText);
-            return rejectWithValue(rep.statusText);
-        }
-        const data = await rep.json();
-        dispatch(setStationNames({ cityName, names: data }));
+    async ({ cityName }, { dispatch }) => {
+        dispatch(setStationNames({ cityName, names: FALLBACK_STATION_NAMES[cityName] }));
+        return undefined;
     }
 );
 

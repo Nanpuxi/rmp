@@ -8,7 +8,10 @@ import svgr from 'vite-plugin-svgr';
 
 // https://vitejs.dev/config
 export default defineConfig({
-    base: '/rmp/',
+    base:
+        process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY
+            ? `/${process.env.GITHUB_REPOSITORY.split('/')[1]}/`
+            : '/rmp/',
     optimizeDeps: {
         exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/core'],
     },
@@ -33,15 +36,6 @@ export default defineConfig({
                     ],
                     chakra: ['@chakra-ui/react', '@emotion/react', '@emotion/styled', 'framer-motion', 'react-icons'],
                 },
-            },
-        },
-    },
-    server: {
-        proxy: {
-            '^(/styles/|/fonts/|/rmg/|/rmg-palette/|/rmp-gallery/)': {
-                target: 'https://railmapgen.org',
-                changeOrigin: true,
-                secure: false,
             },
         },
     },

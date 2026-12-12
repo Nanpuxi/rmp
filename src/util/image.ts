@@ -28,47 +28,13 @@ export const fetchImageAsBase64 = async (url: string): Promise<string> => {
 };
 
 export const fetchAndSaveImage = async (id: string, hash: string) => {
-    const serverId = id.slice(6); // Remove 'img-s_' prefix
-    const src = await fetchImageAsBase64(`${image_endpoint}/data/${serverId}/${hash}`);
-    if (src) {
-        await imageStoreIndexedDB.save(id, src);
-    } else {
-        logger.error('Failed to fetch image from server');
-    }
+    void id;
+    void hash;
 };
 
 export const fetchServerImageList = async (token: string | undefined): Promise<ImageList[]> => {
-    if (!token) return [];
-    const rep = await fetch(image_endpoint, {
-        headers: {
-            accept: 'application/json',
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-        },
-    });
-    if (rep.status !== 200) {
-        return [];
-    }
-    const { images } = await rep.json();
-
-    return await Promise.all(
-        images.map(async (img: { id: string; hash: string }) => {
-            const id = `img-s_${img.id}`;
-            const localId = `${id}_thumbnail`;
-            if ((await imageStoreIndexedDB.has(localId)) === false) {
-                await imageStoreIndexedDB.save(
-                    localId,
-                    await fetchImageAsBase64(`${image_endpoint}/thumbnail/${img.id}`)
-                );
-            }
-            const thumbnail = await imageStoreIndexedDB.get(localId);
-            return {
-                id,
-                hash: img.hash,
-                thumbnail,
-            };
-        })
-    );
+    void token;
+    return [];
 };
 
 export const fetchLocalImageList = async (): Promise<ImageList[]> => {
@@ -147,23 +113,8 @@ export const saveImagesFromParam = async (
  */
 export const pullServerImages = createAsyncThunk<void, void, { state: RootState }>(
     'image/pullServerImages',
-    async (_: void, { getState, dispatch }) => {
-        // Ensure all server images used in the graph are available in IndexedDB.
-        await Promise.all(
-            window.graph
-                .filterNodes(
-                    (id, attr) =>
-                        id.startsWith('misc_node') && attr.type === 'image' && attr['image']?.href !== undefined
-                )
-                .map(async id => {
-                    const { href, hash } = window.graph.getNodeAttribute(id, MiscNodeType.Image)!;
-                    if (href && href.startsWith('img-s') && !(await imageStoreIndexedDB.has(href)) && hash) {
-                        await fetchAndSaveImage(href, hash);
-                    }
-                })
-        );
-
-        // Trigger a canvas refresh to reflect any newly cached images.
+    async (_: void, { dispatch }) => {
+        void _;
         dispatch(setRefreshImages());
     }
 );

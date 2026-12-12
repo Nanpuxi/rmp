@@ -18,7 +18,6 @@ import { getInitialParam, parseVersionFromSave, RMPSave, upgrade } from '../../u
 import ConfirmOverwriteDialog from './confirm-overwrite-dialog';
 import ImportFromAarc from './import-from-aarc';
 import RmgParamAppClip from './rmg-param-app-clip';
-import RmpGalleryAppClip from './rmp-gallery-app-clip';
 
 export default function OpenActions() {
     const dispatch = useRootDispatch();
@@ -34,7 +33,6 @@ export default function OpenActions() {
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
     const [isRmgParamAppClipOpen, setIsRmgParamAppClipOpen] = React.useState(false);
-    const [isOpenGallery, setIsOpenGallery] = React.useState(false);
     const [isOpenAarc, setIsOpenAarc] = React.useState(false);
 
     const handleNew = () => {
@@ -191,13 +189,6 @@ export default function OpenActions() {
                         {t('header.open.projectRMG')}
                     </MenuItem>
 
-                    <MenuItem icon={<MdOpenInNew />} onClick={() => setIsOpenGallery(true)}>
-                        {t('header.open.gallery')}
-                        <Badge ml="1" colorScheme="green">
-                            {t('New')}
-                        </Badge>
-                    </MenuItem>
-
                     <MenuItem icon={<MdOpenInNew />} onClick={() => setIsOpenAarc(true)}>
                         {t('header.open.otherPlatform.title')}
                         <Badge ml="1" colorScheme="green">
@@ -211,7 +202,6 @@ export default function OpenActions() {
                 </MenuList>
 
                 <RmgParamAppClip isOpen={isRmgParamAppClipOpen} onClose={() => setIsRmgParamAppClipOpen(false)} />
-                <RmpGalleryAppClip isOpen={isOpenGallery} onClose={() => setIsOpenGallery(false)} />
                 <ImportFromAarc isOpen={isOpenAarc} onClose={() => setIsOpenAarc(false)} />
             </Menu>
 
