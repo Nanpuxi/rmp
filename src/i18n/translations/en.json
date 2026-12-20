@@ -902,7 +902,7 @@
             "unnamedStation": "Unnamed station"
         },
         "popoverHeader": "You're on <1>{{environment}}</1> environment!",
-        "popoverBody": "We are currently testing the latest Rail Map Painter. If you have any suggestions, feel free to raise at https://github.com/railmapgen/rmp/issues",
+        "popoverBody": "We are currently testing the latest Rail Map Painter. If you have any suggestions, feel free to raise at https://github.com/Nanpuxi/rmp/issues",
         "search": "Search stations",
         "edit": "Edit",
         "undo": "Undo",

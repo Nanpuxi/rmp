@@ -29,15 +29,17 @@ export default function WindowHeader() {
     const [isLineInfoOpen, setIsLineInfoOpen] = React.useState(false);
 
     const environment = useReadyConfig(rmgRuntime.getEnv);
+    const isNpcEnvironment = environment === RmgEnv.DEV || (environment as string) === 'NPC';
+    const badgeEnvironment = isNpcEnvironment ? ('NPC' as RmgEnv) : environment;
     const appVersion = useReadyConfig(rmgRuntime.getAppVersion);
 
     const orientation = useScreenOrientation();
 
     React.useEffect(() => {
         // environment !== RmgEnv.DEV -> wait after rmgRuntime.ready() in useReadyConfig
-        if (isAllowAppTelemetry && environment !== RmgEnv.DEV)
+        if (isAllowAppTelemetry && !isNpcEnvironment)
             rmgRuntime.event(Events.APP_LOAD, { isStandaloneWindow: rmgRuntime.isStandaloneWindow() });
-    }, [environment]);
+    }, [environment, isNpcEnvironment, isAllowAppTelemetry]);
 
     const handleChangeLanguage = (language: LanguageCode) => {
         rmgRuntime.getI18nInstance().changeLanguage(language);
@@ -57,17 +59,17 @@ export default function WindowHeader() {
                         {t('header.about.rmp')}
                     </Heading>
                     <RmgEnvBadge
-                        environment={environment}
+                        environment={badgeEnvironment}
                         version={appVersion}
                         popoverHeader={
-                            environment === RmgEnv.PRD ? undefined : (
-                                <Trans i18nKey="header.popoverHeader" environment={environment}>
-                                    You&apos;re on {{ environment }} environment!
+                            badgeEnvironment === RmgEnv.PRD ? undefined : (
+                                <Trans i18nKey="header.popoverHeader" environment={badgeEnvironment}>
+                                    You&apos;re on {{ environment: badgeEnvironment }} environment!
                                 </Trans>
                             )
                         }
                         popoverBody={
-                            environment === RmgEnv.PRD ? undefined : (
+                            badgeEnvironment === RmgEnv.PRD ? undefined : (
                                 <Trans i18nKey="header.popoverBody">
                                     This is a testing environment where we test the latest beta RMP.
                                 </Trans>

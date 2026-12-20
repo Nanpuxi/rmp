@@ -156,7 +156,7 @@ const AboutModal = (props: { isOpen: boolean; onClose: () => void }) => {
                         <Tag
                             size="lg"
                             w="85%"
-                            onClick={() => window.open('https://github.com/railmapgen/rmp/issues', '_blank')}
+                            onClick={() => window.open('https://github.com/Nanpuxi/rmp/issues', '_blank')}
                             cursor="pointer"
                         >
                             <Avatar src="images/github-mark.svg" size="lg" my={2} ml={-1} mr={2} />

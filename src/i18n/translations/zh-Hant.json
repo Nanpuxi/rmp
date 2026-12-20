@@ -902,7 +902,7 @@
             "unnamedStation": "未命名車站"
         },
         "popoverHeader": "你正在瀏覽<1>{{environment}}</1>環境！",
-        "popoverBody": "我們正在測試最新的地鐵路綫圖繪製器。如果你有任何建議，歡迎在 https://github.com/railmapgen/rmp/issues 上提出。",
+        "popoverBody": "我們正在測試最新的地鐵路綫圖繪製器。如果你有任何建議，歡迎在 https://github.com/Nanpuxi/rmp/issues 上提出。",
         "search": "搜尋車站",
         "edit": "編輯",
         "undo": "復原",

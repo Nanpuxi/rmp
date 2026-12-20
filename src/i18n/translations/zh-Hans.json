@@ -902,7 +902,7 @@
             "unnamedStation": "未命名车站"
         },
         "popoverHeader": "你正在浏览<1>{{environment}}</1>环境！",
-        "popoverBody": "我们正在测试最新的地铁线路图绘制器。如果你有任何建议，欢迎在 https://github.com/railmapgen/rmp/issues 上提出。",
+        "popoverBody": "我们正在测试最新的地铁线路图绘制器。如果你有任何建议，欢迎在 https://github.com/Nanpuxi/rmp/issues 上提出。",
         "search": "搜索车站",
         "edit": "编辑",
         "undo": "撤销",

@@ -904,7 +904,7 @@
             "unnamedStation": "名称のない駅"
         },
         "popoverHeader": "<1>{{environment}}</1> 環境です！",
-        "popoverBody": "現在、最新の地下鉄路線図画家を試用中です。ご意見がありましたら、https://github.com/railmapgen/rmp/issues で提案してください。",
+        "popoverBody": "現在、最新の地下鉄路線図画家を試用中です。ご意見がありましたら、https://github.com/Nanpuxi/rmp/issues で提案してください。",
         "search": "駅を探す",
         "edit": "編集",
         "undo": "元に戻す",

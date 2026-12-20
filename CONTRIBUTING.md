@@ -30,7 +30,7 @@ We provide tutorials for station, node, and line styles. Check out the one you w
 
 ## Submitting an Issue
 
-Before submitting an issue, please search the existing [issues](https://github.com/railmapgen/rmp/issues) to make sure your issue has not already been reported. If it has not, please create a new issue with a clear, concise description of the problem or feature request.
+Before submitting an issue, please search the existing [issues](https://github.com/Nanpuxi/rmp/issues) to make sure your issue has not already been reported. If it has not, please create a new issue with a clear, concise description of the problem or feature request.
 
 When reporting a bug, please include the following information:
 
