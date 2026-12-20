@@ -42,6 +42,7 @@ export default function WindowHeader() {
     }, [environment, isNpcEnvironment, isAllowAppTelemetry]);
 
     const handleChangeLanguage = (language: LanguageCode) => {
+        rmgRuntime.setLanguage(language);
         rmgRuntime.getI18nInstance().changeLanguage(language);
     };
     const handleUndo = () => {

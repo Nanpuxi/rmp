@@ -1,10 +1,6 @@
-import { Alert, AlertIcon, Link, Text } from '@chakra-ui/react';
 import { RmgErrorBoundary, RmgThemeProvider, RmgWindow } from '@railmapgen/rmg-components';
-import rmgRuntime from '@railmapgen/rmg-runtime';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { LocalStorageKey } from '../constants/constants';
 import { useRootDispatch, useRootSelector } from '../redux';
 import { closePaletteAppClip, onPaletteAppClipEmit } from '../redux/runtime/runtime-slice';
 
@@ -18,15 +14,6 @@ export default function AppRoot() {
         paletteAppClip: { input },
         isMapOverview,
     } = useRootSelector(state => state.runtime);
-    const { t } = useTranslation();
-
-    const [isShowRMTMessage, setIsShowRMTMessage] = React.useState(false);
-
-    React.useEffect(() => {
-        if (rmgRuntime.isStandaloneWindow() && !window.localStorage.getItem(LocalStorageKey.DO_NOT_SHOW_RMT_MSG)) {
-            setIsShowRMTMessage(true);
-        }
-    }, []);
 
     const loadingFallback = (
         <p
@@ -48,36 +35,6 @@ export default function AppRoot() {
                     <React.Suspense fallback={loadingFallback}>
                         <PageHeader />
                     </React.Suspense>
-
-                    {isShowRMTMessage && (
-                        <Alert status="info" variant="solid" size="xs" pl={3} pr={1} py={1} zIndex="1">
-                            <AlertIcon />
-                            <Text>
-                                <Link href="./" isExternal fontWeight="bold">
-                                    {t('rmtPromotion')}
-                                </Link>{' '}
-                                <Link
-                                    as="button"
-                                    ml="auto"
-                                    textDecoration="underline"
-                                    onClick={() => setIsShowRMTMessage(false)}
-                                >
-                                    {t('close')}
-                                </Link>
-                                {' | '}
-                                <Link
-                                    as="button"
-                                    textDecoration="underline"
-                                    onClick={() => {
-                                        setIsShowRMTMessage(false);
-                                        window.localStorage.setItem(LocalStorageKey.DO_NOT_SHOW_RMT_MSG, 'true');
-                                    }}
-                                >
-                                    {t('noShowAgain')}
-                                </Link>
-                            </Text>
-                        </Alert>
-                    )}
 
                     <RmgErrorBoundary allowReset>
                         <React.Suspense fallback={loadingFallback}>
