@@ -33,11 +33,15 @@ interface RmgPaletteAppClip {
 export default function RmgPaletteAppClip(props: RmgPaletteAppClip) {
     const { isOpen, onClose, defaultTheme, onSelect } = props;
 
-    const [appClipId] = React.useState(crypto.randomUUID());
+    const [appClipId] = React.useState(() =>
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     const [isLoaded, setIsLoaded] = React.useState(false);
 
     const frameUrl =
-        '/rmg-palette/#/picker?' +
+        'https://railmapgen.org/rmg-palette/#/picker?' +
         new URLSearchParams({
             parentComponent: rmgRuntime.getAppName(),
             parentId: appClipId,
@@ -46,6 +50,10 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClip) {
     const channelRef = React.useRef<BroadcastChannel | undefined>(undefined);
 
     React.useEffect(() => {
+        if (typeof BroadcastChannel === 'undefined') {
+            return;
+        }
+
         const channel = new BroadcastChannel(CHANNEL_PREFIX + appClipId);
         channelRef.current = channel;
 
@@ -64,8 +72,11 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClip) {
 
         return () => {
             channel.close();
+            if (channelRef.current === channel) {
+                channelRef.current = undefined;
+            }
         };
-    }, []);
+    }, [appClipId, onClose, onSelect]);
 
     React.useEffect(() => {
         if (defaultTheme) {
