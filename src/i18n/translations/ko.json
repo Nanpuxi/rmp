@@ -1,5 +1,6 @@
 {
     "color": "색상",
+    "palette": "색상 분류",
     "warning": "경고",
     "error": "오류",
     "cancel": "취소",

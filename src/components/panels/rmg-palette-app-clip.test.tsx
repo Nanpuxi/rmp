@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MonoColour } from '@railmapgen/rmg-palette-resources';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CityCode, Theme } from '../../constants/constants';
@@ -26,16 +26,17 @@ describe('RmgPaletteAppClip', () => {
                 json: () =>
                     Promise.resolve([
                         {
-                            id: 'line-1',
-                            name: { en: 'Line 1', 'zh-Hans': '1号线' },
-                            colour: '#123456',
-                            fg: MonoColour.white,
+                            id: '001',
+                            name: '上海',
+                            entries: [
+                                { id: 'e0', name: 'Line 1', colour: '#123456', fg: MonoColour.white },
+                                { id: 'e1', name: 'Line 2', colour: '#654321', fg: MonoColour.black },
+                            ],
                         },
                         {
-                            id: 'line-2',
-                            name: { en: 'Line 2', 'zh-Hans': '2号线' },
-                            colour: '#654321',
-                            fg: MonoColour.black,
+                            id: '016',
+                            name: '杭州',
+                            entries: [{ id: 'e0', name: 'Line 1', colour: '#123456', fg: MonoColour.white }],
                         },
                     ]),
             })
@@ -48,14 +49,32 @@ describe('RmgPaletteAppClip', () => {
         render(<RmgPaletteAppClip isOpen defaultTheme={THEME} onClose={onClose} onSelect={onSelect} />);
 
         await waitFor(() => expect(screen.getByRole('button', { name: 'Line 2' })).toBeInTheDocument());
+        expect(fetch).toHaveBeenCalledWith(
+            expect.stringMatching(/palette-resources\/collections\.json$/),
+            expect.objectContaining({ signal: expect.any(AbortSignal) })
+        );
         fireEvent.click(screen.getByRole('button', { name: 'Line 2' }));
         fireEvent.click(screen.getByRole('button', { name: 'confirm' }));
 
-        expect(onSelect).toHaveBeenCalledWith([CityCode.Shanghai, 'line-2', '#654321', MonoColour.black]);
+        expect(onSelect).toHaveBeenCalledWith([CityCode.Other, '001:e1', '#654321', MonoColour.black]);
         expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it('mounts the au-color-picker and allows foreground selection', () => {
+    it('loads other city palettes from same-origin bundled resources', async () => {
+        render(<RmgPaletteAppClip isOpen defaultTheme={THEME} onClose={vi.fn()} onSelect={vi.fn()} />);
+        expect(await screen.findByRole('option', { name: '杭州' })).toBeInTheDocument();
+        fireEvent.change(screen.getByRole('combobox'), { target: { value: '016' } });
+
+        await waitFor(() =>
+            expect(fetch).toHaveBeenCalledWith(
+                expect.stringMatching(/palette-resources\/collections\.json$/),
+                expect.objectContaining({ signal: expect.any(AbortSignal) })
+            )
+        );
+        expect(await screen.findByRole('button', { name: 'Line 1' })).toBeInTheDocument();
+    });
+
+    it('mounts the au-color-picker and allows foreground selection', async () => {
         const onSelect = vi.fn();
         render(
             <RmgPaletteAppClip
@@ -66,8 +85,9 @@ describe('RmgPaletteAppClip', () => {
             />
         );
 
+        await screen.findByRole('option', { name: '上海' });
         expect(screen.getByRole('button', { name: 'au picker' })).toBeInTheDocument();
-        fireEvent.click(screen.getByText('Black'));
+        act(() => fireEvent.click(screen.getByText('Black')));
         fireEvent.click(screen.getByRole('button', { name: 'confirm' }));
 
         expect(onSelect).toHaveBeenCalledWith([CityCode.Other, 'other', '#1677ff', MonoColour.black]);

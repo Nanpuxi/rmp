@@ -1,5 +1,6 @@
 {
     "color": "顏色",
+    "palette": "顏色分類",
     "warning": "警告",
     "error": "錯誤",
     "cancel": "取消",

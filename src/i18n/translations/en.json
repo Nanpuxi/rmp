@@ -1,5 +1,6 @@
 {
     "color": "Colour",
+    "palette": "Palette",
     "warning": "Warning",
     "error": "Error",
     "cancel": "Cancel",

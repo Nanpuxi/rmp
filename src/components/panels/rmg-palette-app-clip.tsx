@@ -14,6 +14,7 @@ import {
     ModalOverlay,
     Radio,
     RadioGroup,
+    Select,
     Spinner,
     Text,
 } from '@chakra-ui/react';
@@ -21,7 +22,6 @@ import { AuColorPicker } from '@aurouscia/au-color-picker';
 // eslint-disable-next-line import/no-unassigned-import
 import '@aurouscia/au-color-picker/style.css';
 import { MonoColour } from '@railmapgen/rmg-palette-resources';
-import type { PaletteEntry } from '@railmapgen/rmg-palette-resources';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { createApp } from 'vue';
@@ -34,7 +34,45 @@ interface RmgPaletteAppClipProps {
     onSelect: (theme: Theme) => void;
 }
 
-const PALETTE_RESOURCE_URL = 'https://railmapgen.org/rmg-palette/resources';
+const PALETTE_COLLECTIONS_URL = `${import.meta.env.BASE_URL}palette-resources/collections.json`;
+
+interface PaletteEntry {
+    id: string;
+    name: string;
+    colour: `#${string}`;
+    fg: MonoColour;
+}
+
+interface PaletteCollection {
+    id: string;
+    name: string;
+    entries: PaletteEntry[];
+}
+
+const cityCollectionIds: Partial<Record<CityCode, string>> = {
+    [CityCode.Beijing]: '000',
+    [CityCode.Shanghai]: '001',
+    [CityCode.Guangzhou]: '002',
+    [CityCode.Foshan]: '002',
+    [CityCode.Chongqing]: '005',
+    [CityCode.Wuhan]: '007',
+    [CityCode.Chengdu]: '011',
+    [CityCode.Qingdao]: '012',
+    [CityCode.Changsha]: '013',
+    [CityCode.Hangzhou]: '016',
+    [CityCode.Hongkong]: '017',
+    [CityCode.Suzhou]: '018',
+    [CityCode.Taipei]: '019',
+    [CityCode.Kunming]: '040',
+    [CityCode.Tokyo]: '100',
+    [CityCode.Osaka]: '101',
+    [CityCode.Singapore]: '151',
+    [CityCode.London]: '200',
+    [CityCode.Berlin]: 'rmg-berlin',
+};
+
+const getCollectionId = (theme?: Theme) =>
+    theme && theme[0] !== CityCode.Other ? (cityCollectionIds[theme[0]] ?? 'other') : 'other';
 
 function AuColorPickerBridge(props: { hex: string; onChange: (hex: string) => void }) {
     const containerRef = React.useRef<HTMLDivElement>(null);
@@ -63,44 +101,49 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClipProps) {
     const { isOpen, onClose, defaultTheme, onSelect } = props;
     const { t } = useTranslation();
 
-    const [city, setCity] = React.useState<string>(defaultTheme?.[0] ?? CityCode.Other);
-    const [palette, setPalette] = React.useState<PaletteEntry[]>([]);
+    const [collections, setCollections] = React.useState<PaletteCollection[]>([]);
+    const [collectionId, setCollectionId] = React.useState(getCollectionId(defaultTheme));
     const [isLoading, setIsLoading] = React.useState(false);
+    const [hasCollectionLoadError, setHasCollectionLoadError] = React.useState(false);
     const [selectedTheme, setSelectedTheme] = React.useState<Theme | undefined>(defaultTheme);
     const [customHex, setCustomHex] = React.useState(defaultTheme?.[2] ?? '#1677ff');
     const [foreground, setForeground] = React.useState<MonoColour>(defaultTheme?.[3] ?? MonoColour.white);
 
     React.useEffect(() => {
         if (!isOpen) return;
-        setCity(defaultTheme?.[0] ?? CityCode.Other);
+        setCollectionId(getCollectionId(defaultTheme));
         setSelectedTheme(defaultTheme);
         setCustomHex(defaultTheme?.[2] ?? '#1677ff');
         setForeground(defaultTheme?.[3] ?? MonoColour.white);
     }, [isOpen, defaultTheme?.[0], defaultTheme?.[1], defaultTheme?.[2], defaultTheme?.[3]]);
 
     React.useEffect(() => {
-        if (!isOpen || city === CityCode.Other) {
-            setPalette([]);
-            return;
-        }
+        if (!isOpen) return;
 
         const controller = new AbortController();
         setIsLoading(true);
-        fetch(`${PALETTE_RESOURCE_URL}/palettes/${city}.json`, { signal: controller.signal })
+        setHasCollectionLoadError(false);
+        fetch(PALETTE_COLLECTIONS_URL, { signal: controller.signal })
             .then(response => {
                 if (!response.ok) throw new Error(`Failed to load palette: ${response.status}`);
                 return response.json();
             })
-            .then((entries: PaletteEntry[]) => setPalette(entries))
-            .catch(error => {
-                if ((error as Error).name !== 'AbortError') setPalette([]);
+            .then((loadedCollections: PaletteCollection[]) => setCollections(loadedCollections))
+            .catch((error: unknown) => {
+                if (error instanceof Error && error.name === 'AbortError') return;
+                console.error('[rmp] Failed to load palette collections', error);
+                setCollections([]);
+                setHasCollectionLoadError(true);
             })
-            .finally(() => setIsLoading(false));
+            .finally(() => {
+                if (!controller.signal.aborted) setIsLoading(false);
+            });
 
         return () => controller.abort();
-    }, [isOpen, city]);
+    }, [isOpen]);
 
-    const cityOptions = Object.values(CityCode).filter(cityCode => cityCode !== CityCode.Other);
+    const selectedCollection = collections.find(collection => collection.id === collectionId);
+    const palette = selectedCollection?.entries ?? [];
     const handleApply = () => {
         if (selectedTheme) onSelect(selectedTheme);
         onClose();
@@ -114,31 +157,24 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClipProps) {
                 <ModalCloseButton />
                 <ModalBody>
                     <FormControl mb={4}>
-                        <FormLabel>{t('city')}</FormLabel>
-                        <HStack>
-                            <RadioGroup
-                                value={city}
-                                onChange={value => {
-                                    setCity(value);
-                                    setSelectedTheme(
-                                        value === defaultTheme?.[0] && value !== CityCode.Other && defaultTheme
-                                            ? defaultTheme
-                                            : undefined
-                                    );
-                                }}
-                            >
-                                <HStack flexWrap="wrap" spacing={3}>
-                                    {[CityCode.Other, ...cityOptions].map(cityCode => (
-                                        <Radio key={cityCode} value={cityCode} size="sm">
-                                            {cityCode === CityCode.Other ? t('other') : cityCode}
-                                        </Radio>
-                                    ))}
-                                </HStack>
-                            </RadioGroup>
-                        </HStack>
+                        <FormLabel>{t('palette')}</FormLabel>
+                        <Select
+                            value={collectionId}
+                            onChange={event => {
+                                setCollectionId(event.target.value);
+                                setSelectedTheme(undefined);
+                            }}
+                        >
+                            <option value="other">{t('other')}</option>
+                            {collections.map(collection => (
+                                <option key={collection.id} value={collection.id}>
+                                    {collection.name}
+                                </option>
+                            ))}
+                        </Select>
                     </FormControl>
 
-                    {city === CityCode.Other ? (
+                    {collectionId === 'other' ? (
                         <FormControl>
                             <FormLabel>{t('color')}</FormLabel>
                             <HStack>
@@ -187,26 +223,30 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClipProps) {
                                 <HStack justify="center" py={8}>
                                     <Spinner />
                                 </HStack>
+                            ) : hasCollectionLoadError ? (
+                                <Text color="gray.500" role="alert">
+                                    {t('loadingFailed')}
+                                </Text>
                             ) : palette.length === 0 ? (
                                 <Text color="gray.500">{t('loadingFailed')}</Text>
                             ) : (
                                 <Grid templateColumns="repeat(6, 1fr)" gap={2}>
                                     {palette.map(entry => {
                                         const theme: Theme = [
-                                            city as CityCode,
-                                            entry.id,
+                                            CityCode.Other,
+                                            `${selectedCollection?.id}:${entry.id}`,
                                             entry.colour,
                                             entry.fg ?? MonoColour.white,
                                         ];
                                         const isSelected =
-                                            selectedTheme?.[0] === city &&
-                                            selectedTheme?.[1] === entry.id &&
-                                            selectedTheme?.[2] === entry.colour;
+                                            selectedTheme?.[0] === CityCode.Other &&
+                                            selectedTheme?.[1] === theme[1] &&
+                                            selectedTheme?.[2] === theme[2];
                                         return (
                                             <Button
                                                 key={entry.id}
-                                                aria-label={entry.name?.en ?? entry.id}
-                                                title={entry.name?.en ?? entry.id}
+                                                aria-label={entry.name}
+                                                title={entry.name}
                                                 h={12}
                                                 bg={entry.colour}
                                                 color={entry.fg ?? MonoColour.white}
@@ -228,8 +268,9 @@ export default function RmgPaletteAppClip(props: RmgPaletteAppClipProps) {
                     </Button>
                     <Button
                         colorScheme="blue"
+                        isDisabled={collectionId === 'other' ? !/^#[0-9a-f]{6}$/i.test(customHex) : !selectedTheme}
                         onClick={() => {
-                            if (city === CityCode.Other && /^#[0-9a-f]{6}$/i.test(customHex)) {
+                            if (collectionId === 'other' && /^#[0-9a-f]{6}$/i.test(customHex)) {
                                 onSelect([CityCode.Other, 'other', customHex as `#${string}`, foreground]);
                                 onClose();
                             } else {
